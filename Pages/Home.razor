@@ -8,6 +8,7 @@
 @inject HttpClient HttpClient
 @inject ICookie Cookie
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
 
 <PageTitle>painel</PageTitle>
 <SectionContent SectionName="Top">
@@ -318,35 +319,40 @@
 
 	private async Task ChangeCurrentMonthStatus()
 	{
-		rotacionar = "rotacionar";
+		string statusMes = _isClosed ? "reabrir" : "fechar";
+		bool confirmaFechamento = await JSRuntime.InvokeAsync<bool>("confirm", $"Deseja {statusMes} o mês de {_currentMonthName}?");
 
-		try
+		if (confirmaFechamento)
 		{
-			ResultService resultService = new ResultService(HttpClient, Cookie);
+			rotacionar = "rotacionar";
 
-			if (!_isClosed)
+			try
 			{
-				await resultService.CloseResults(_currentMonthIndex.ToString(), _currentYear);
+				ResultService resultService = new ResultService(HttpClient, Cookie);
+
+				if (!_isClosed)
+				{
+					await resultService.CloseResults(_currentMonthIndex.ToString(), _currentYear);
+				}
+				else
+				{
+					await resultService.OpenResult(_currentMonthIndex.ToString(), _currentYear);	
+				}
+
+				await GetLists();
+				CheckSelectedMonthStatus();
+
 			}
-			else
+			catch (Exception ex)
 			{
-				await resultService.OpenResult(_currentMonthIndex.ToString(), _currentYear);	
+				Console.WriteLine(ex);
 			}
-
-			await GetLists();
-			CheckSelectedMonthStatus();
-
+			finally
+			{
+				rotacionar = "";
+			}
+			
 		}
-		catch (Exception ex)
-		{
-			Console.WriteLine(ex);
-		}
-		finally
-		{
-			rotacionar = "";
-		}
-
-
 
 	}
 
@@ -385,22 +391,29 @@
 	private async Task AlterPaid(ExpectedPayment expectedPayment)
 	{
 
-		TransactionService transactionService = new(HttpClient, Cookie, NavigationManager);
+		bool confirmaAlt = await JSRuntime.InvokeAsync<bool>("confirm", $"Deseja alterar o status do lançamento - {expectedPayment.Name}?");
 
-		try
+		if (confirmaAlt)
 		{
-			if (expectedPayment.Transaction != null)
+
+			TransactionService transactionService = new(HttpClient, Cookie, NavigationManager);
+
+			try
 			{
-				await transactionService.EditTransaction(expectedPayment.Transaction, true);
+				if (expectedPayment.Transaction != null)
+				{
+					await transactionService.EditTransaction(expectedPayment.Transaction, true);
+				}
+
+				// await GetLists();
+
 			}
+			catch (Exception ex)
+			{
+				expectedPayment.Transaction.isPaid = false;
 
-			// await GetLists();
-
-		}
-		catch (Exception ex)
-		{
-			expectedPayment.Transaction.isPaid = false;
-
+			}
+			
 		}
 	}
 

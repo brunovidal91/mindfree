@@ -113,32 +113,40 @@ namespace MindFree.Models
             Transaction transaction = new Transaction();
 
             foreach (Category category in nextPaymentsCategorie) {
-                //if(category.amount == 0)
-                //{
-                    if (Transactions.Count > 0) {
 
-                        transaction = transactions.Where(item => item?.Category?.title == category.title).FirstOrDefault();
-                        if (transaction != null) {
+                if (Transactions.Count > 0)
+                {
 
-                            value = transaction.Value;
+                    List<Transaction> transactionList = transactions.Where(item => item?.Category?.title == category.title).ToList();
+                    transaction = transactionList.FirstOrDefault();
+                    double val = transactionList.Sum(t => t.Value);
+                    
+                    
+                    
+                    
+                    
+                    if (transaction != null)
+                    {
 
-     
-                 
-                            
-                            // Criar uma nova coluna nas transações payed=True/False. Criar uma nova prop no ExpectedPayment.
-                        }
-                        else
-                        {
-                            value = category.amount;
+                        value = val;
 
-                        }
-                    //}
+
+
+
+                        // Criar uma nova coluna nas transações payed=True/False. Criar uma nova prop no ExpectedPayment.
                     }
                     else
                     {
                         value = category.amount;
 
                     }
+                    //}
+                }
+                else
+                {
+                    value = category.amount;
+
+                }
 
 
                 NextPayments.Add(new ExpectedPayment { Name = category.title, Value = value, Date = category.day, Transaction = transaction });
